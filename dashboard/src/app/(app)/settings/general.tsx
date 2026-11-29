@@ -53,7 +53,12 @@ export function GeneralSettings() {
   const tzs = useMemo(() => timezones(form?.timezone ?? ""), [form?.timezone]);
 
   const save = useMutation({
-    mutationFn: (s: Settings) => api<Settings>("/settings", { method: "PUT", body: s }),
+    // send only the writable fields (the backend rejects unknown properties)
+    mutationFn: (s: Settings) =>
+      api<Settings>("/settings", {
+        method: "PUT",
+        body: { retentionDays: s.retentionDays, offlineAlertMinutes: s.offlineAlertMinutes, timezone: s.timezone },
+      }),
     onSuccess: (data) => {
       if (data) {
         qc.setQueryData(qk.settings, data);

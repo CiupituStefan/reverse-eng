@@ -14,19 +14,24 @@ export interface PolicyForm {
   geofenceIds: string[];
 }
 
+/** Geofence ids assigned in a policy, whichever shape the server used. */
+export function policyGeofenceIds(p: Pick<DevicePolicy, "geofences" | "geofenceIds">): string[] {
+  return p.geofenceIds ?? (p.geofences ?? []).map((g) => g.id);
+}
+
 export function policyToForm(p: DevicePolicy, defaultTz = "Europe/Bucharest"): PolicyForm {
   return {
     heartbeatIntervalSec: p.heartbeatIntervalSec,
     locationIntervalSec: p.locationIntervalSec,
-    appLimits: p.appLimits.map((l) => ({ ...l })),
-    blockedApps: [...p.blockedApps],
+    appLimits: (p.appLimits ?? []).map((l) => ({ ...l })),
+    blockedApps: [...(p.blockedApps ?? [])],
     downtimeEnabled: !!p.downtime?.enabled,
     downtimeStart: p.downtime?.start ?? "22:00",
     downtimeEnd: p.downtime?.end ?? "07:00",
     downtimeTimezone: p.downtime?.timezone ?? defaultTz,
-    watchedFolders: [...p.watchedFolders],
-    screenshotOnDemand: p.screenshotOnDemand,
-    geofenceIds: p.geofences.map((g) => g.id),
+    watchedFolders: [...(p.watchedFolders ?? [])],
+    screenshotOnDemand: !!p.screenshotOnDemand,
+    geofenceIds: policyGeofenceIds(p),
   };
 }
 

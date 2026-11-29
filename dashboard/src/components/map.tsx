@@ -5,11 +5,8 @@ import type { LatLngBoundsExpression, LatLngExpression, LeafletMouseEvent } from
 import { useEffect, useMemo } from "react";
 import { Circle, CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import { formatDateTime } from "@/lib/format";
+import { useMapConfig } from "./map-config";
 
-export const TILE_URL = process.env.NEXT_PUBLIC_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-export const TILE_ATTRIBUTION =
-  process.env.NEXT_PUBLIC_TILE_ATTRIBUTION ||
-  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
 /** Default centre: Bucharest. */
 const DEFAULT_CENTER: [number, number] = [44.4268, 26.1025];
@@ -57,6 +54,7 @@ export default function MapView({
   className?: string;
   ariaLabel: string;
 }) {
+  const { tileUrl, attribution } = useMapConfig();
   const line: LatLngExpression[] = useMemo(() => points.map((p) => [p.latitude, p.longitude]), [points]);
   const bounds = useMemo<LatLngBoundsExpression | null>(() => {
     const all: [number, number][] = [
@@ -81,7 +79,7 @@ export default function MapView({
   return (
     <div className={`overflow-hidden rounded-lg border border-border ${className}`} role="region" aria-label={ariaLabel}>
       <MapContainer center={DEFAULT_CENTER} zoom={12} className="h-full w-full" scrollWheelZoom>
-        <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} maxZoom={19} />
+        <TileLayer url={tileUrl} attribution={attribution} maxZoom={19} />
         <FitBounds bounds={bounds} />
         {onMapClick && <ClickHandler onClick={onMapClick} />}
         {circles.map((c) => (

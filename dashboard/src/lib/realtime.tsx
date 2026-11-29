@@ -26,17 +26,22 @@ export function applyRealtimeEvent(qc: QueryClient, event: string, payload: unkn
   switch (event) {
     case "device.updated": {
       const p = payload as DeviceUpdatedEvent;
-      qc.setQueryData<Device[]>(qk.devices, (list) =>
-        list?.map((d) => (d.id === p.id ? { ...d, ...stripUndefined(p) } : d)),
-      );
+      const list = qc.getQueryData<Device[]>(qk.devices);
+      if (list && !list.some((d) => d.id === p.id)) void qc.invalidateQueries({ queryKey: qk.devices });
+      qc.setQueryData<Device[]>(qk.devices, (l) => l?.map((d) => (d.id === p.id ? { ...d, ...stripUndefined(p) } : d)));
       qc.setQueryData<Device>(qk.device(p.id), (d) => (d ? { ...d, ...stripUndefined(p) } : d));
       void qc.invalidateQueries({ queryKey: qk.summary });
       break;
     }
-    case "notification.created":
+    case "notification.created": {
+      const n = payload as Partial<Notification>;
       void qc.invalidateQueries({ queryKey: ["notifications"] });
       void qc.invalidateQueries({ queryKey: qk.summary });
+      // device-level changes (enrolment, consent, permissions…) → refresh device data too
+      void qc.invalidateQueries({ queryKey: qk.devices });
+      if (n.deviceId) void qc.invalidateQueries({ queryKey: qk.device(n.deviceId) });
       break;
+    }
     case "location.created": {
       const p = payload as { deviceId: string };
       void qc.invalidateQueries({ queryKey: ["device", p.deviceId, "locations"] });

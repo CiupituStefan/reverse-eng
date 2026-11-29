@@ -177,10 +177,8 @@ function policyFor(id) {
       geofenceIds: db.geofences.filter((g) => g.deviceIds.includes(id)).map((g) => g.id),
       appLimits: [], blockedApps: [], downtime: null, watchedFolders: [], screenshotOnDemand: false };
   }
-  const p = db.policies[id];
-  const { geofenceIds, ...rest } = p;
-  return { ...rest, geofences: db.geofences.filter((g) => geofenceIds.includes(g.id))
-    .map(({ id: gid, name, latitude, longitude, radiusM }) => ({ id: gid, name, latitude, longitude, radiusM })) };
+  // like the real backend's admin view: geofenceIds, not geofence objects
+  return { ...db.policies[id] };
 }
 
 function audit(action, targetType, targetId, metadata) {
@@ -224,7 +222,7 @@ async function handle(req, res) {
 
   // --- auth (no session needed)
   if (p === "/auth/login" && method === "POST") {
-    if (body?.email !== ADMIN.email || body?.password !== db.password) return err(res, 401, "Unauthorized", "Invalid credentials");
+    if (body?.email !== ADMIN.email || body?.password !== db.password) return err(res, 401, "Unauthorized", "Invalid email or password");
     if (db.mfaEnabled) {
       const t = randomUUID();
       db.mfaTokens.set(t, Date.now() + 5 * 60_000);

@@ -25,12 +25,12 @@ test("nicio încălcare CSP la încărcarea paginilor", async ({ page }) => {
 });
 
 test("cererile care modifică date trimit X-CSRF-Token", async ({ page }) => {
-  await page.goto("/notifications");
-  const reqPromise = page.waitForRequest((r) => r.method() === "POST" && r.url().includes("/api/v1/notifications/read-all"));
-  const btn = page.getByRole("button", { name: "Marchează toate ca citite" });
-  await expect(btn).toBeVisible();
-  test.skip(await btn.isDisabled(), "nicio notificare necitită de marcat");
-  await btn.click();
+  // Settings PUT is always available, unlike "mark all read" which needs unread items.
+  await page.goto("/settings");
+  const field = page.getByLabel("Alertă „dispozitiv offline” după (minute)");
+  await expect(field).not.toHaveValue("");
+  const reqPromise = page.waitForRequest((r) => r.method() === "PUT" && r.url().includes("/api/v1/settings"));
+  await page.getByRole("button", { name: "Salvează setările" }).click();
   const req = await reqPromise;
   expect(req.headers()["x-csrf-token"]).toBeTruthy();
 });

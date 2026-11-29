@@ -73,11 +73,22 @@ describe("api client", () => {
 
   it("when refresh fails it calls the unauthorized handler (→ /login) and throws 401", async () => {
     responder = () => json(401, { statusCode: 401, message: "nope" });
-    const err = await api("/devices").catch((e) => e);
+    const err = (await api("/devices").catch((e) => e)) as ApiError;
     expect(err).toBeInstanceOf(ApiError);
     expect(err.status).toBe(401);
     expect(calls.map((c) => c.url)).toEqual(["/api/v1/devices", "/api/v1/auth/refresh"]);
     expect(onUnauth).toHaveBeenCalledTimes(1);
+  });
+
+  it("a 401 after a successful refresh is an endpoint error: thrown, no logout", async () => {
+    responder = (c) =>
+      c.url.endsWith("/auth/refresh")
+        ? json(200, {})
+        : json(401, { statusCode: 401, error: "Unauthorized", message: "Current password is incorrect" });
+    const err = (await api("/auth/password", { method: "POST", body: {} }).catch((e) => e)) as ApiError;
+    expect(err.status).toBe(401);
+    expect(errorMessage(err)).toBe("Parola curentă este greșită.");
+    expect(onUnauth).not.toHaveBeenCalled();
   });
 
   it("concurrent 401s share a single refresh call", async () => {
@@ -96,9 +107,9 @@ describe("api client", () => {
   });
 
   it("does not refresh on 401 from the login endpoint (bad credentials)", async () => {
-    responder = () => json(401, { statusCode: 401, error: "Unauthorized", message: "Invalid credentials" });
-    const err = await api("/auth/login", { method: "POST", body: {} }).catch((e) => e);
-    expect(err.message).toBe("Invalid credentials");
+    responder = () => json(401, { statusCode: 401, error: "Unauthorized", message: "Invalid email or password" });
+    const err = (await api("/auth/login", { method: "POST", body: {} }).catch((e) => e)) as ApiError;
+    expect(err.message).toBe("Invalid email or password");
     expect(calls).toHaveLength(1);
     expect(onUnauth).not.toHaveBeenCalled();
   });

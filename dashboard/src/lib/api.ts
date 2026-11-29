@@ -98,13 +98,11 @@ export function refreshSession(): Promise<boolean> {
         return res.ok;
       } catch {
         return false;
-      } finally {
-        // allow a later refresh once this one settled
-        setTimeout(() => {
-          refreshing = null;
-        }, 0);
       }
-    })();
+    })().finally(() => {
+      // callers already holding the promise share its result; later 401s start a new refresh
+      refreshing = null;
+    });
   }
   return refreshing;
 }
@@ -148,12 +146,14 @@ async function requestWithRetry(path: string, opts: RequestOptions, accept?: str
   let res = await rawRequest(path, opts, accept);
   if (res.status === 401 && !opts.noAuthRetry && !NO_REFRESH_PATHS.includes(path)) {
     const ok = await refreshSession();
-    if (ok) {
-      res = await rawRequest(path, opts, accept);
-    }
-    if (res.status === 401) {
+    if (!ok) {
+      // the session is gone → login page
       onUnauthorized();
+      return res;
     }
+    // A 401 after a successful refresh is a credential error from the endpoint itself
+    // (e.g. wrong current password on /auth/password); surface it, do not log out.
+    res = await rawRequest(path, opts, accept);
   }
   return res;
 }
@@ -192,6 +192,33 @@ export function asList<T>(data: T[] | { items: T[] } | null | undefined): T[] {
   return Array.isArray(data) ? data : (data.items ?? []);
 }
 
+/** Romanian wording for messages the backend sends in English. */
+const MESSAGE_RO: [RegExp, string][] = [
+  [/^invalid email or password/i, "E-mail sau parolă incorecte."],
+  [/temporarily locked/i, "Cont blocat temporar după încercări repetate. Reîncercați mai târziu."],
+  [/mfa challenge expired|invalid mfa token/i, "Sesiunea de verificare a expirat. Autentificați-vă din nou."],
+  [/^invalid verification code/i, "Cod de verificare invalid."],
+  [/^invalid password or code/i, "Parolă sau cod invalid."],
+  [/^current password is incorrect/i, "Parola curentă este greșită."],
+  [/must differ from the current/i, "Parola nouă trebuie să difere de cea curentă."],
+  [/^mfa is already enabled/i, "Autentificarea în doi pași este deja activă."],
+  [/^session expired/i, "Sesiunea a expirat. Autentificați-vă din nou."],
+  [/csrf/i, "Token CSRF invalid. Reîncărcați pagina."],
+  [/^device is revoked/i, "Dispozitivul este revocat."],
+  [/screenshotOnDemand/i, "Activați „Permite capturi de ecran la cerere” în fila Reguli."],
+  [/not consented to screenshots/i, "Utilizatorul nu a consimțit la capturi de ecran."],
+  [/not consented to location/i, "Utilizatorul nu a consimțit la localizare."],
+  [/only available on windows/i, "Capturile de ecran sunt disponibile doar pe Windows."],
+  [/^unknown timezone/i, "Fus orar necunoscut."],
+  [/^validation failed/i, "Date invalide."],
+  [/not found$/i, "Elementul nu a fost găsit."],
+];
+
+export function translateMessage(msg: string): string {
+  for (const [re, ro] of MESSAGE_RO) if (re.test(msg)) return ro;
+  return msg;
+}
+
 export function errorMessage(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 429) {
@@ -201,7 +228,7 @@ export function errorMessage(err: unknown): string {
     }
     if (err.status === 403 && err.code === "ConsentRequired") return "Dispozitivul nu are consimțământ pentru această acțiune.";
     if (err.status >= 500) return "Eroare de server. Reîncercați.";
-    return err.message;
+    return translateMessage(err.message);
   }
   if (err instanceof TypeError) return "Serverul nu poate fi contactat.";
   return err instanceof Error ? err.message : "Eroare necunoscută.";

@@ -6,6 +6,7 @@ test("filtru necitite și marcare ca citite", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Notificări" })).toBeVisible();
   await page.getByRole("tab", { name: "Necitite" }).click();
   await expect(page).toHaveURL(/unread=1/);
+  await expect(page.getByText(/^\d+ necitite$/)).toBeVisible();
   const markAll = page.getByRole("button", { name: "Marchează toate ca citite" });
   if (await markAll.isEnabled()) {
     await markAll.click();
@@ -13,6 +14,11 @@ test("filtru necitite și marcare ca citite", async ({ page }) => {
   } else {
     await expect(page.getByText("Nicio notificare necitită")).toBeVisible();
   }
+});
+
+test("canalul în timp real (socket.io /admin) se conectează", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Live", { exact: true }).first()).toBeVisible({ timeout: 20_000 });
 });
 
 test("notificare în timp real (socket.io) apare ca toast", async ({ page, request }) => {

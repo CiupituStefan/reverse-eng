@@ -13,16 +13,16 @@ test("creează o zonă prin clic pe hartă, apoi o șterge", async ({ page }) =>
   await expect(map.locator(".leaflet-container")).toBeVisible();
   await map.click({ position: { x: 200, y: 150 } });
   await expect(page.getByLabel("Latitudine")).not.toHaveValue("");
-  await expect(map.locator(".leaflet-attribution-flag, .leaflet-control-attribution")).toContainText("OpenStreetMap");
+  await expect(map.locator(".leaflet-control-attribution")).toContainText("OpenStreetMap");
 
   await page.getByLabel("Rază în metri").fill("300");
   await expect(page.getByText("Rază: 300 m")).toBeVisible();
   await page.getByRole("button", { name: "Salvează" }).click();
   await expect(page.getByText("Zona a fost creată.")).toBeVisible();
-  await expect(page.getByRole("button", { name: new RegExp(name) })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Șterge zona ${name}` })).toBeVisible();
 
   await page.getByRole("button", { name: `Șterge zona ${name}` }).click();
   await page.getByRole("dialog", { name: "Ștergi zona?" }).getByRole("button", { name: /^Șterge „/ }).click();
   await expect(page.getByText("Zona a fost ștearsă.")).toBeVisible();
-  await expect(page.getByRole("button", { name: new RegExp(name) })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: `Șterge zona ${name}` })).toHaveCount(0);
 });

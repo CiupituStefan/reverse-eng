@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
+import { MapConfigProvider } from "@/components/map-config";
 import { Providers } from "@/components/providers";
+import { tileConfig } from "@/lib/runtime-config";
 
 export const metadata: Metadata = {
   title: { default: "Custos", template: "%s · Custos" },
@@ -30,7 +32,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script nonce={nonce}>{THEME_SCRIPT}</script>
       </head>
       <body className="min-h-dvh">
-        <Providers>{children}</Providers>
+        <Providers>
+          <MapConfigProvider value={tileConfig()}>{children}</MapConfigProvider>
+        </Providers>
       </body>
     </html>
   );

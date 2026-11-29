@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp } from "@/lib/csp";
+import { tileConfig } from "@/lib/runtime-config";
 
 export function middleware(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const csp = buildCsp({
     nonce,
     dev: process.env.NODE_ENV !== "production",
-    tileUrl: process.env.NEXT_PUBLIC_TILE_URL,
+    tileUrl: tileConfig().tileUrl,
     socketUrl: process.env.NEXT_PUBLIC_SOCKET_URL,
   });
   const requestHeaders = new Headers(request.headers);

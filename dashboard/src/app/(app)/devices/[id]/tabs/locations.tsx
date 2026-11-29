@@ -8,7 +8,8 @@ import { Button, Card, CardHeader, EmptyState, ErrorState, Notice, Skeleton } fr
 import { api, errorMessage } from "@/lib/api";
 import { formatDateTime, rangeToIso } from "@/lib/format";
 import { noteFor, PLATFORM_NOTES } from "@/lib/platform-notes";
-import { useLocations, usePolicy } from "@/lib/queries";
+import { policyGeofenceIds } from "@/lib/policy-form";
+import { useGeofences, useLocations, usePolicy } from "@/lib/queries";
 import type { DeviceDetail } from "@/lib/types";
 
 export function LocationsTab({ device }: { device: DeviceDetail }) {
@@ -21,10 +22,13 @@ export function LocationsTab({ device }: { device: DeviceDetail }) {
   const consented = device.consentedScopes?.includes("LOCATION");
   const note = noteFor(PLATFORM_NOTES.location, device.platform);
   const points = useMemo(() => q.data ?? [], [q.data]);
-  const circles = useMemo(
-    () => (policy.data?.geofences ?? []).map((g) => ({ ...g })),
-    [policy.data],
-  );
+  const allGeofences = useGeofences();
+  const circles = useMemo(() => {
+    if (!policy.data) return [];
+    if (policy.data.geofences) return policy.data.geofences.map((g) => ({ ...g }));
+    const ids = new Set(policyGeofenceIds(policy.data));
+    return (allGeofences.data ?? []).filter((g) => ids.has(g.id));
+  }, [policy.data, allGeofences.data]);
   const last = points[points.length - 1];
 
   async function locateNow() {

@@ -209,7 +209,9 @@ export interface DevicePolicy {
   version: number;
   heartbeatIntervalSec: number;
   locationIntervalSec: number;
-  geofences: Pick<Geofence, "id" | "name" | "latitude" | "longitude" | "radiusM">[];
+  /** Contract shape (device view). The admin endpoint returns `geofenceIds` instead. */
+  geofences?: Pick<Geofence, "id" | "name" | "latitude" | "longitude" | "radiusM">[];
+  geofenceIds?: string[];
   appLimits: AppLimit[];
   blockedApps: string[];
   downtime: Downtime | null;
@@ -280,6 +282,8 @@ export interface Settings {
   retentionDays: RetentionDays;
   offlineAlertMinutes: number;
   timezone: string;
+  /** read-only, returned by the backend */
+  organizationName?: string;
 }
 
 export interface Session {

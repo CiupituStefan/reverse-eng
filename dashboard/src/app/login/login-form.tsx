@@ -182,6 +182,6 @@ export function LoginForm() {
 
 function errorMessageFor(err: unknown): string {
   const msg = errorMessage(err);
-  if (/^HTTP 401$/.test(msg) || /unauthori[sz]ed|invalid credentials/i.test(msg)) return "E-mail sau parolă incorecte.";
+  if (/^HTTP 401$/.test(msg)) return "E-mail sau parolă incorecte.";
   return msg;
 }
