@@ -348,7 +348,7 @@ A TOTP code may be replaced by an unused recovery code.
 |---|---|
 | `POST /pairing-codes` `{ label?, platform? }` | → `{ code: "K7Q2-9MZX", expiresAt, enrollUrl }`. `enrollUrl` = `custos://enroll?server=<base>&code=<code>` (QR in dashboard) |
 | `GET /devices` | `?status=&platform=` → `[{ id, name, platform, model, osVersion, agentVersion, status, lastSeenAt, online, battery, consentedScopes, createdAt }]` (`online` = seen within 2× heartbeat) |
-| `GET /devices/{id}` | Device + `permissions[]` + `activeConsent` + `stats` (events last 24 h, last location) |
+| `GET /devices/{id}` | Device + `permissions[]` + `activeConsent` + `consentHistory[]` + `pushEnabled` + `stats: { events24h, lastLocation }` |
 | `PATCH /devices/{id}` | `{ name?, notes? }` |
 | `POST /devices/{id}/revoke` | Token invalidated, status `REVOKED`; data kept |
 | `DELETE /devices/{id}` | `?purge=true` (default true) deletes the device and **all** its data (GDPR erasure). Audited |
@@ -364,14 +364,14 @@ A TOTP code may be replaced by an unused recovery code.
 | `GET /devices/{id}/applications` | installed inventory |
 | `GET /devices/{id}/screenshots` | metadata list |
 | `GET /screenshots/{id}/image` | decrypted image stream (audited) |
-| `POST /devices/{id}/commands` | `{ type, payload? }` → Command (expires in 24 h). `CAPTURE_SCREENSHOT` only for Windows devices with `SCREENSHOTS` consent |
+| `POST /devices/{id}/commands` | `{ type, payload? }` → Command + `push: "sent"\|"skipped"\|"failed"` (expires in 24 h). `CAPTURE_SCREENSHOT` only for Windows devices with `SCREENSHOTS` consent **and** policy `screenshotOnDemand: true`; `LOCATE_NOW` needs `LOCATION` consent |
 | `GET /devices/{id}/commands` | recent commands |
 
 ### 4.4 Policies (parental controls)
 
 | Method & path | Notes |
 |---|---|
-| `GET /devices/{id}/policy` | admin view of DevicePolicy (same shape as 3.6 minus `consentedScopes`) |
+| `GET /devices/{id}/policy` | admin view: `{ version, heartbeatIntervalSec, locationIntervalSec, appLimits, blockedApps, downtime, watchedFolders, screenshotOnDemand, geofenceIds: [uuid], updatedAt }` (geofences by id, not embedded) |
 | `PUT /devices/{id}/policy` | `{ heartbeatIntervalSec?, locationIntervalSec?, appLimits?, blockedApps?, downtime?, watchedFolders?, screenshotOnDemand?, geofenceIds? }` → bumps `version`, enqueues `REFRESH_POLICY` |
 
 ### 4.5 Geofences
@@ -382,12 +382,12 @@ A TOTP code may be replaced by an unused recovery code.
 
 | Method & path | Notes |
 |---|---|
-| `GET /notifications` | `?unread=true&limit=50&cursor=` |
+| `GET /notifications` | `?unread=true&limit=50&cursor=` → `{ items: [Notification + device: { id, name, platform } \| null], nextCursor }` |
 | `POST /notifications/{id}/read` · `POST /notifications/read-all` | |
 | `GET /dashboard/summary` | `{ devices: { total, active, online, revoked }, lastSyncAt, unreadNotifications, recentNotifications: [5], recentActivity: [10], eventsByDay: [{ date, count }] (14 days), byPlatform: { ANDROID, IOS, WINDOWS }, system: { database: "ok", redis: "ok"|"unavailable", uptimeSec, version } }` |
 | `GET /reports/usage` | `?deviceId=&from=&to=&format=json\|csv` |
 | `GET /audit-logs` | `?action=&limit=&cursor=` |
-| `GET /settings` · `PUT /settings` | `{ retentionDays: { activity, locations, screenshots, notifications, auditLogs }, offlineAlertMinutes, timezone }` |
+| `GET /settings` · `PUT /settings` | GET → `{ retentionDays: { activity, locations, screenshots, notifications, auditLogs }, offlineAlertMinutes, timezone, organizationName }`. PUT accepts only `retentionDays`, `offlineAlertMinutes`, `timezone` (days 1–3650; `auditLogs` ≥ 30) |
 | `GET /health` (no auth) | `{ status: "ok", database: "ok", redis: "ok"\|"unavailable", version }` |
 
 ---

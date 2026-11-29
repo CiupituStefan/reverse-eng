@@ -11,8 +11,8 @@ Status legend: ✅ done & tested · 🟡 done, needs validation on real hardware
 | iOS SwiftUI app + Screen Time extensions | 🟡 written, needs first Xcode build |
 | Windows core logic | ✅ 121 tests |
 | Windows tray agent + installer | 🟡 compiles/publishes, needs a run on Windows 10/11 |
-| Android agent | see android/README.md |
-| Dashboard | see dashboard/README.md |
+| Android agent | ✅ 56 unit tests, APK + lint · 🟡 needs a run on a real phone |
+| Dashboard | ✅ 41 unit + 31 Playwright tests against the real backend |
 | Self-hosting (Docker, Caddy, backups) | 🟡 validated syntactically, needs a Docker host |
 
 ## Next steps (in order)

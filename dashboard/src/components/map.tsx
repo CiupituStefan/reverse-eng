@@ -79,7 +79,9 @@ export default function MapView({
   return (
     <div className={`overflow-hidden rounded-lg border border-border ${className}`} role="region" aria-label={ariaLabel}>
       <MapContainer center={DEFAULT_CENTER} zoom={12} className="h-full w-full" scrollWheelZoom>
-        <TileLayer url={tileUrl} attribution={attribution} maxZoom={19} />
+        {/* The site-wide policy is no-referrer; OSM's tile usage policy requires a Referer,
+            so tiles alone send the origin (never the path). */}
+        <TileLayer url={tileUrl} attribution={attribution} maxZoom={19} referrerPolicy="strict-origin-when-cross-origin" />
         <FitBounds bounds={bounds} />
         {onMapClick && <ClickHandler onClick={onMapClick} />}
         {circles.map((c) => (

@@ -64,7 +64,8 @@ services:
     depends_on: [api]
     environment:
       BACKEND_URL: http://api:4000
-      NEXT_PUBLIC_TILE_URL: ${TILE_URL:-https://tile.openstreetmap.org/{z}/{x}/{y}.png}
+      TILE_URL: ${TILE_URL:-https://tile.openstreetmap.org/{z}/{x}/{y}.png}
+      TILE_ATTRIBUTION: ${TILE_ATTRIBUTION:-}
     networks: [internal]
 
   caddy:

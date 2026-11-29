@@ -35,7 +35,7 @@ export default function DevicesPage() {
       <PairingDialog open={pairing} onClose={() => setPairing(false)} />
 
       <div className="mb-4 flex flex-wrap gap-3">
-        <div className="w-40">
+        <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
           <label htmlFor="f-status" className="sr-only">
             Stare
           </label>
@@ -45,7 +45,7 @@ export default function DevicesPage() {
             <option value="REVOKED">Revocate</option>
           </Select>
         </div>
-        <div className="w-40">
+        <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
           <label htmlFor="f-platform" className="sr-only">
             Platformă
           </label>

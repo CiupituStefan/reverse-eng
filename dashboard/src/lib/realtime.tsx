@@ -27,8 +27,11 @@ export function applyRealtimeEvent(qc: QueryClient, event: string, payload: unkn
     case "device.updated": {
       const p = payload as DeviceUpdatedEvent;
       const list = qc.getQueryData<Device[]>(qk.devices);
-      if (list && !list.some((d) => d.id === p.id)) void qc.invalidateQueries({ queryKey: qk.devices });
-      qc.setQueryData<Device[]>(qk.devices, (l) => l?.map((d) => (d.id === p.id ? { ...d, ...stripUndefined(p) } : d)));
+      if (list?.some((d) => d.id === p.id)) {
+        qc.setQueryData<Device[]>(qk.devices, list.map((d) => (d.id === p.id ? { ...d, ...stripUndefined(p) } : d)));
+      } else if (list) {
+        void qc.invalidateQueries({ queryKey: qk.devices }); // newly enrolled device
+      }
       qc.setQueryData<Device>(qk.device(p.id), (d) => (d ? { ...d, ...stripUndefined(p) } : d));
       void qc.invalidateQueries({ queryKey: qk.summary });
       break;

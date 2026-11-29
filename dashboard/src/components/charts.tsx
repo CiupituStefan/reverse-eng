@@ -29,10 +29,10 @@ export function EventsByDayChart({ data }: { data: { date: string; count: number
   return (
     <div className="h-56 w-full" role="img" aria-label="Evenimente pe zi, ultimele 14 zile">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+        <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
           <XAxis dataKey="date" tickFormatter={formatDayShort} tick={axis} tickLine={false} axisLine={false} minTickGap={12} />
-          <YAxis allowDecimals={false} tick={axis} tickLine={false} axisLine={false} width={48} />
+          <YAxis allowDecimals={false} tick={axis} tickLine={false} axisLine={false} width={40} />
           <Tooltip
             {...tooltipStyle}
             labelFormatter={(l) => formatDayShort(String(l))}
@@ -50,10 +50,10 @@ export function UsageByDayChart({ data }: { data: { date: string; totalSec: numb
   return (
     <div className="h-56 w-full" role="img" aria-label="Timp de utilizare pe zi">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+        <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
           <XAxis dataKey="date" tickFormatter={formatDayShort} tick={axis} tickLine={false} axisLine={false} minTickGap={12} />
-          <YAxis tick={axis} tickLine={false} axisLine={false} width={48} unit=" m" />
+          <YAxis tick={axis} tickLine={false} axisLine={false} width={56} unit=" m" />
           <Tooltip
             {...tooltipStyle}
             labelFormatter={(l) => formatDayShort(String(l))}
