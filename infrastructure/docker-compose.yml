@@ -1,0 +1,93 @@
+# Custos — self-hosted stack (PostgreSQL + Redis + API + dashboard + Caddy/HTTPS).
+#
+#   cp infrastructure/.env.example infrastructure/.env   # then edit
+#   docker compose -f infrastructure/docker-compose.yml --env-file infrastructure/.env up -d --build
+#
+# Only Caddy publishes ports (80/443). Everything else stays on the private network.
+
+name: custos
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: custos
+      POSTGRES_USER: custos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U custos -d custos"]
+      interval: 10s
+      retries: 5
+    networks: [internal]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    networks: [internal]
+
+  api:
+    build: ../backend
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    environment:
+      DATABASE_URL: postgresql://custos:${POSTGRES_PASSWORD}@postgres:5432/custos?schema=public
+      REDIS_URL: redis://redis:6379
+      PUBLIC_BASE_URL: https://${CUSTOS_DOMAIN:?set CUSTOS_DOMAIN}
+      DASHBOARD_ORIGIN: https://${CUSTOS_DOMAIN}
+      COOKIE_SECURE: "true"
+      TRUST_PROXY: "true"
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?set DATA_ENCRYPTION_KEY}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+      FCM_CLIENT_EMAIL: ${FCM_CLIENT_EMAIL:-}
+      FCM_PRIVATE_KEY: ${FCM_PRIVATE_KEY:-}
+      APNS_TEAM_ID: ${APNS_TEAM_ID:-}
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_PRIVATE_KEY: ${APNS_PRIVATE_KEY:-}
+      APNS_BUNDLE_ID: ${APNS_BUNDLE_ID:-}
+      APNS_PRODUCTION: ${APNS_PRODUCTION:-false}
+    volumes:
+      - storage:/data/storage
+    networks: [internal]
+
+  dashboard:
+    build:
+      context: ../dashboard
+      dockerfile: ../infrastructure/dashboard.Dockerfile
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      BACKEND_URL: http://api:4000
+      NEXT_PUBLIC_TILE_URL: ${TILE_URL:-https://tile.openstreetmap.org/{z}/{x}/{y}.png}
+    networks: [internal]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [api, dashboard]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      CUSTOS_DOMAIN: ${CUSTOS_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [internal]
+
+volumes:
+  pgdata:
+  storage:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:
