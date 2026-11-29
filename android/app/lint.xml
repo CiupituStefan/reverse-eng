@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- The default locale is Romanian; the English "Typos" dictionary flags valid Romanian words (e.g. "alege" = "choose"). -->
+    <issue id="Typos">
+        <ignore path="src/main/res/values/strings.xml" />
+    </issue>
+    <!-- AAPT2 only resolves <adaptive-icon> from a -v26 qualified folder, even with minSdk 26. -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+</lint>

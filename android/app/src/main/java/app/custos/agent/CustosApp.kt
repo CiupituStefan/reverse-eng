@@ -76,6 +76,8 @@ class AppContainer(private val app: Application) {
     }
 
     /** Per-install id, hashed client-side (API 3.1 hardwareId). ANDROID_ID is already app-scoped on 8.0+. */
+    // ANDROID_ID is app-signing-key scoped on 8.0+ and is only sent as a salted SHA-256 hash (optional field).
+    @android.annotation.SuppressLint("HardwareIds")
     fun hardwareId(): String? = Settings.Secure.getString(app.contentResolver, Settings.Secure.ANDROID_ID)
         ?.let { DeterministicIds.sha256Hex("custos|${app.packageName}|$it") }
 }

@@ -93,6 +93,8 @@ class MonitoringService : LifecycleService() {
         /** Re-posts the notification with the current scope list (consent/policy change). */
         fun refresh(context: Context) = start(context, fromUi = true)
 
+        // Lint's ImplicitSamInstance check misfires on Context.stopService(Intent): Intent is not a SAM type.
+        @android.annotation.SuppressLint("ImplicitSamInstance")
         fun stop(context: Context) {
             context.stopService(Intent(context, MonitoringService::class.java))
         }

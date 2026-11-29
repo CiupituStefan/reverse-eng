@@ -49,7 +49,9 @@ Opens on `http://localhost:3000`; `/api/*` is proxied to `BACKEND_URL` (default 
 
 ## Agents
 
-See `android/README.md`, `ios/README.md`, `windows/README.md`. During development point an agent at your machine's LAN IP (`http://192.168.x.y:4000`) — agents only allow cleartext HTTP for development builds.
+See `android/README.md`, `ios/README.md`, `windows/README.md`.
+
+All agents require **HTTPS**. The only exception is the Android *debug* build, which allows cleartext to `localhost` and `10.0.2.2` (emulator → host). For a real phone during development either use `adb reverse tcp:4000 tcp:4000` and point the app at `http://localhost:4000`, or run the stack behind Caddy with a real certificate (see INSTALLATION.md). The iOS and Windows agents refuse plain `http://`.
 
 ## Conventions
 

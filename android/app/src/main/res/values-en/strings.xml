@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="channel_monitoring">Active monitoring</string>
     <string name="channel_monitoring_desc">Persistent notification showing what Custos collects.</string>
     <string name="channel_messages">Messages from the administrator</string>
@@ -22,7 +22,7 @@
     <string name="setup_intro">Enter the server address and the pairing code from your administrator. Before connecting you will see exactly what is collected and can choose.</string>
     <string name="setup_qr_hint">You can also scan the QR code from the admin dashboard (custos://enroll link).</string>
     <string name="server_label">Server address (https://…)</string>
-    <string name="code_label">Pairing code (e.g. K7Q2-9MZX)</string>
+    <string name="code_label" tools:ignore="TypographyDashes">Pairing code (e.g. K7Q2-9MZX)</string>
     <string name="pin_label">SPKI certificate pin (optional, sha256/…)</string>
     <string name="btn_continue">Continue</string>
     <string name="err_server_invalid">The server address is not valid.</string>

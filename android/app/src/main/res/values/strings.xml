@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Custos</string>
     <string name="channel_monitoring">Monitorizare activă</string>
     <string name="channel_monitoring_desc">Notificare permanentă care arată ce date colectează Custos.</string>
@@ -23,7 +23,7 @@
     <string name="setup_intro">Introdu adresa serverului și codul de asociere primit de la administrator. Înainte de conectare vei vedea exact ce date se colectează și vei putea alege.</string>
     <string name="setup_qr_hint">Poți scana și codul QR din panoul de administrare (link custos://enroll).</string>
     <string name="server_label">Adresa serverului (https://…)</string>
-    <string name="code_label">Cod de asociere (ex. K7Q2-9MZX)</string>
+    <string name="code_label" tools:ignore="TypographyDashes">Cod de asociere (ex. K7Q2-9MZX)</string>
     <string name="pin_label">Pin certificat SPKI (opțional, sha256/…)</string>
     <string name="btn_continue">Continuă</string>
     <string name="err_server_invalid">Adresa serverului nu este validă.</string>

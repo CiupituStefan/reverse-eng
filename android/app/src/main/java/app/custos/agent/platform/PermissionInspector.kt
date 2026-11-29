@@ -46,9 +46,9 @@ class PermissionInspector(private val context: Context, private val asked: () ->
     fun ignoringBatteryOptimizations(): Boolean =
         context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) ?: false
 
-    private fun runtime(permission: String, minSdk: Int = 1): PermissionState = PermissionStates.of(
-        applicable = Build.VERSION.SDK_INT >= minSdk,
-        granted = Build.VERSION.SDK_INT >= minSdk && granted(permission),
+    private fun runtime(permission: String, applicable: Boolean = true): PermissionState = PermissionStates.of(
+        applicable = applicable,
+        granted = applicable && granted(permission),
         everRequested = permission in asked(),
     )
 
@@ -61,10 +61,10 @@ class PermissionInspector(private val context: Context, private val asked: () ->
             "ACCESS_FINE_LOCATION" to runtime(Manifest.permission.ACCESS_FINE_LOCATION),
             "ACCESS_COARSE_LOCATION" to runtime(Manifest.permission.ACCESS_COARSE_LOCATION),
             "ACCESS_BACKGROUND_LOCATION" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                runtime(Manifest.permission.ACCESS_BACKGROUND_LOCATION, Build.VERSION_CODES.Q)
+                runtime(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
             } else toggle(hasFineOrCoarseLocation()),
             "POST_NOTIFICATIONS" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                runtime(Manifest.permission.POST_NOTIFICATIONS, Build.VERSION_CODES.TIRAMISU)
+                runtime(Manifest.permission.POST_NOTIFICATIONS)
             } else toggle(notificationsAllowed()),
             "LOCATION_SERVICES_ENABLED" to toggle(locationServicesOn()),
             "IGNORE_BATTERY_OPTIMIZATIONS" to toggle(ignoringBatteryOptimizations()),
