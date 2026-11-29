@@ -1,0 +1,113 @@
+# XcodeGen spec — generate on a Mac with:  cd ios/App && xcodegen generate && open Custos.xcodeproj
+# Set DEVELOPMENT_TEAM (below or in Xcode) to your paid Apple Developer Program team.
+name: Custos
+options:
+  bundleIdPrefix: ro.custos
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  developmentLanguage: ro
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: ""            # <- your Team ID
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+
+packages:
+  CustosKit:
+    path: ../CustosKit
+
+targets:
+  Custos:
+    type: application
+    platform: iOS
+    sources:
+      - path: Custos
+      - path: Shared
+    dependencies:
+      - package: CustosKit
+      - target: CustosActivityMonitor
+      - target: CustosActivityReport
+      - target: CustosShieldConfiguration
+      - sdk: FamilyControls.framework
+      - sdk: ManagedSettings.framework
+      - sdk: DeviceActivity.framework
+      - sdk: CoreLocation.framework
+      - sdk: UserNotifications.framework
+      - sdk: BackgroundTasks.framework
+      - sdk: Network.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ro.custos.agent
+        INFOPLIST_FILE: Custos/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Custos/Custos.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+
+  CustosActivityMonitor:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extensions/ActivityMonitor
+      - path: Shared
+    dependencies:
+      - package: CustosKit
+      - sdk: DeviceActivity.framework
+      - sdk: ManagedSettings.framework
+      - sdk: FamilyControls.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ro.custos.agent.ActivityMonitor
+        INFOPLIST_FILE: Extensions/ActivityMonitor/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Extensions/ActivityMonitor/ActivityMonitor.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  CustosActivityReport:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extensions/ActivityReport
+    dependencies:
+      - sdk: DeviceActivity.framework
+      - sdk: FamilyControls.framework
+      - sdk: ManagedSettings.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ro.custos.agent.ActivityReport
+        INFOPLIST_FILE: Extensions/ActivityReport/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Extensions/ActivityReport/ActivityReport.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  CustosShieldConfiguration:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Extensions/ShieldConfiguration
+    dependencies:
+      - sdk: ManagedSettings.framework
+      - sdk: ManagedSettingsUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ro.custos.agent.ShieldConfiguration
+        INFOPLIST_FILE: Extensions/ShieldConfiguration/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Extensions/ShieldConfiguration/ShieldConfiguration.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+schemes:
+  Custos:
+    build:
+      targets:
+        Custos: all
+    run:
+      config: Debug
+    test:
+      config: Debug

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>ro</string>
+	<key>CFBundleDisplayName</key>
+	<string>Custos</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UIApplicationSupportsIndirectInputEvents</key>
+	<true/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+
+	<!-- Deep link from the dashboard QR code: custos://enroll?server=<base>&code=<code> -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>ro.custos.agent.enroll</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>custos</string>
+			</array>
+		</dict>
+	</array>
+
+	<!-- Location usage descriptions (Romanian, shown in the system permission prompts) -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Custos folosește localizarea doar dacă ai acceptat categoria „Localizare”: pentru a trimite poziția administratorului la cerere și pentru zonele definite (de ex. Acasă, Școală). Poți retrage acordul oricând din aplicație.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Permite „Întotdeauna” pentru ca Custos să detecteze intrarea și ieșirea din zonele definite și deplasările semnificative chiar și când aplicația este închisă. iOS afișează un indicator când localizarea este folosită în fundal. Poți schimba oricând această setare.</string>
+
+	<!-- Background modes: see README "Entitlements & approvals" for the App Review justification -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>fetch</string>
+		<string>remote-notification</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>ro.custos.agent.refresh</string>
+	</array>
+
+	<!-- Keychain access group shared with extensions (team prefix substituted at build time) -->
+	<key>CustosKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)ro.custos.shared</string>
+
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
+</plist>

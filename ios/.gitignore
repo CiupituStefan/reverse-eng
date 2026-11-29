@@ -1,0 +1,5 @@
+.build/
+.swiftpm/
+App/Custos.xcodeproj/
+xcuserdata/
+DerivedData/

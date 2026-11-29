@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>1.0.0</Version>
+    <Company>Custos (self-hosted)</Company>
+    <Product>Custos Agent</Product>
+    <Copyright>Custos</Copyright>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

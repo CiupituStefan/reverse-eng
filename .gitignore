@@ -31,3 +31,4 @@ ios/**/.build/
 ios/**/DerivedData/
 test-results/
 playwright-report/
+windows/publish/
