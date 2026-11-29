@@ -1,0 +1,485 @@
+// Custos — PostgreSQL schema.
+// Sensitive values (coordinates, URLs, paths, titles, names in event data, TOTP
+// secrets) are encrypted at the application layer with AES-256-GCM before they
+// reach this database. See docs/DATABASE_SCHEMA.md and docs/SECURITY.md.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  VIEWER
+}
+
+enum Platform {
+  ANDROID
+  IOS
+  WINDOWS
+}
+
+enum DeviceStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum PermissionState {
+  GRANTED
+  DENIED
+  NOT_REQUESTED
+  RESTRICTED
+  UNAVAILABLE
+}
+
+enum ActivityType {
+  APP_USAGE
+  APP_INSTALLED
+  APP_REMOVED
+  SESSION
+  USB
+  PRINT
+  FILE
+  NETWORK
+  WEB_VISIT
+  BATTERY
+  GEOFENCE
+  POLICY_VIOLATION
+  AGENT
+}
+
+enum CommandType {
+  SYNC_NOW
+  LOCATE_NOW
+  CAPTURE_SCREENSHOT
+  REFRESH_POLICY
+  SHOW_MESSAGE
+}
+
+enum CommandStatus {
+  PENDING
+  DELIVERED
+  SUCCEEDED
+  FAILED
+  EXPIRED
+}
+
+enum NotificationType {
+  PERMISSION_CHANGED
+  DEVICE_OFFLINE
+  BATTERY_LOW
+  GEOFENCE_ENTER
+  GEOFENCE_EXIT
+  POLICY_VIOLATION
+  DEVICE_ENROLLED
+  CONSENT_WITHDRAWN
+  AGENT_UPDATE
+  SECURITY
+}
+
+enum Severity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum PushProvider {
+  FCM
+  APNS
+}
+
+enum ReportFormat {
+  JSON
+  CSV
+}
+
+/// A household / private organisation. A single-admin install has exactly one.
+model Organization {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(120)
+  timezone  String   @default("Europe/Bucharest") @db.VarChar(64)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users        User[]
+  devices      Device[]
+  geofences    Geofence[]
+  pairingCodes PairingCode[]
+  settings     Setting?
+  auditLogs    AuditLog[]
+}
+
+model User {
+  id              String    @id @default(uuid()) @db.Uuid
+  organizationId  String    @db.Uuid
+  email           String    @unique @db.VarChar(254)
+  displayName     String    @db.VarChar(120)
+  /// argon2id hash — never plaintext
+  passwordHash    String
+  role            Role      @default(ADMIN)
+  /// AES-GCM encrypted base32 TOTP secret
+  mfaSecretEnc    String?
+  mfaEnabled      Boolean   @default(false)
+  failedLogins    Int       @default(0)
+  lockedUntil     DateTime?
+  lastLoginAt     DateTime?
+  passwordChangedAt DateTime @default(now())
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sessions      Session[]
+  recoveryCodes RecoveryCode[]
+  notifications Notification[]
+
+  @@index([organizationId])
+}
+
+model RecoveryCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Admin login session; holds the hashed rotating refresh token.
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  refreshTokenHash String    @unique
+  userAgent        String?   @db.VarChar(400)
+  ip               String?   @db.VarChar(64)
+  createdAt        DateTime  @default(now())
+  lastUsedAt       DateTime  @default(now())
+  expiresAt        DateTime
+  revokedAt        DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model PairingCode {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid
+  /// sha256 of the normalised code
+  codeHash       String    @unique
+  label          String?   @db.VarChar(120)
+  platform       Platform?
+  expiresAt      DateTime
+  usedAt         DateTime?
+  deviceId       String?   @db.Uuid
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, expiresAt])
+}
+
+model Device {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  name           String       @db.VarChar(120)
+  platform       Platform
+  model          String?      @db.VarChar(120)
+  osVersion      String?      @db.VarChar(120)
+  agentVersion   String?      @db.VarChar(40)
+  hardwareIdHash String?      @db.VarChar(128)
+  notes          String?      @db.VarChar(2000)
+  status         DeviceStatus @default(ACTIVE)
+  /// sha256 of the device token — the token itself is never stored
+  tokenHash      String?      @unique
+  lastSeenAt     DateTime?
+  batteryLevel   Float?
+  batteryCharging Boolean?
+  network        String?      @db.VarChar(20)
+  pushProvider   PushProvider?
+  pushTokenEnc   String?
+  offlineNotifiedAt DateTime?
+  lowBatteryNotifiedAt DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  permissions  DevicePermission[]
+  activities   DeviceActivity[]
+  applications Application[]
+  locations    Location[]
+  consents     ConsentRecord[]
+  commands     DeviceCommand[]
+  screenshots  Screenshot[]
+  policy       DevicePolicy?
+  geofences    GeofenceDevice[]
+  geofenceStates GeofenceState[]
+  notifications Notification[]
+  reports      Report[]
+
+  @@index([organizationId, status])
+  @@index([lastSeenAt])
+}
+
+model DevicePermission {
+  id        String          @id @default(uuid()) @db.Uuid
+  deviceId  String          @db.Uuid
+  name      String          @db.VarChar(100)
+  state     PermissionState
+  updatedAt DateTime        @updatedAt
+  createdAt DateTime        @default(now())
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, name])
+}
+
+/// Immutable record of what the device user agreed to. The newest row with
+/// supersededAt = null is the active consent.
+model ConsentRecord {
+  id            String    @id @default(uuid()) @db.Uuid
+  deviceId      String    @db.Uuid
+  policyVersion String    @db.VarChar(40)
+  acceptedBy    String    @db.VarChar(120)
+  acceptedAt    DateTime
+  scopes        String[]
+  ip            String?   @db.VarChar(64)
+  supersededAt  DateTime?
+  createdAt     DateTime  @default(now())
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, supersededAt])
+}
+
+model DeviceActivity {
+  id            String       @id @default(uuid()) @db.Uuid
+  deviceId      String       @db.Uuid
+  clientEventId String       @db.VarChar(64)
+  type          ActivityType
+  occurredAt    DateTime
+  endedAt       DateTime?
+  /// event payload; sensitive fields encrypted in place ("enc:v1:…")
+  data          Json
+  createdAt     DateTime     @default(now())
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, clientEventId])
+  @@index([deviceId, type, occurredAt(sort: Desc)])
+  @@index([deviceId, occurredAt(sort: Desc)])
+  @@index([createdAt])
+}
+
+/// Current installed-application inventory of a device.
+model Application {
+  id          String   @id @default(uuid()) @db.Uuid
+  deviceId    String   @db.Uuid
+  packageName String   @db.VarChar(255)
+  appName     String?  @db.VarChar(255)
+  version     String?  @db.VarChar(80)
+  isSystem    Boolean  @default(false)
+  firstSeenAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, packageName])
+}
+
+model Location {
+  id            String   @id @default(uuid()) @db.Uuid
+  deviceId      String   @db.Uuid
+  clientEventId String   @db.VarChar(64)
+  /// AES-GCM encrypted decimal strings
+  latitudeEnc   String
+  longitudeEnc  String
+  accuracyM     Float?
+  altitudeM     Float?
+  speedMps      Float?
+  source        String   @db.VarChar(10)
+  recordedAt    DateTime
+  createdAt     DateTime @default(now())
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, clientEventId])
+  @@index([deviceId, recordedAt])
+}
+
+model Geofence {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  name           String   @db.VarChar(120)
+  latitude       Float
+  longitude      Float
+  radiusM        Int
+  notifyOnEnter  Boolean  @default(true)
+  notifyOnExit   Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  devices      GeofenceDevice[]
+  states       GeofenceState[]
+
+  @@index([organizationId])
+}
+
+model GeofenceDevice {
+  geofenceId String @db.Uuid
+  deviceId   String @db.Uuid
+
+  geofence Geofence @relation(fields: [geofenceId], references: [id], onDelete: Cascade)
+  device   Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@id([geofenceId, deviceId])
+  @@index([deviceId])
+}
+
+/// Last known inside/outside state per device and geofence (server-side evaluation).
+model GeofenceState {
+  geofenceId String   @db.Uuid
+  deviceId   String   @db.Uuid
+  inside     Boolean
+  changedAt  DateTime
+
+  geofence Geofence @relation(fields: [geofenceId], references: [id], onDelete: Cascade)
+  device   Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@id([geofenceId, deviceId])
+}
+
+model DevicePolicy {
+  deviceId            String   @id @db.Uuid
+  version             Int      @default(1)
+  heartbeatIntervalSec Int     @default(300)
+  locationIntervalSec Int      @default(900)
+  appLimits           Json     @default("[]")
+  blockedApps         String[] @default([])
+  downtime            Json?
+  watchedFolders      String[] @default([])
+  screenshotOnDemand  Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+}
+
+model DeviceCommand {
+  id          String        @id @default(uuid()) @db.Uuid
+  deviceId    String        @db.Uuid
+  type        CommandType
+  payload     Json          @default("{}")
+  status      CommandStatus @default(PENDING)
+  resultMessage String?     @db.VarChar(1000)
+  resultData  Json?
+  createdAt   DateTime      @default(now())
+  deliveredAt DateTime?
+  completedAt DateTime?
+  expiresAt   DateTime
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, status])
+}
+
+model Screenshot {
+  id          String   @id @default(uuid()) @db.Uuid
+  deviceId    String   @db.Uuid
+  commandId   String?  @db.Uuid
+  /// relative path inside STORAGE_DIR; the file is AES-GCM encrypted
+  storageKey  String   @db.VarChar(200)
+  mimeType    String   @db.VarChar(40)
+  sizeBytes   Int
+  sha256      String   @db.VarChar(64)
+  capturedAt  DateTime
+  createdAt   DateTime @default(now())
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, capturedAt])
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String?          @db.Uuid
+  deviceId  String?          @db.Uuid
+  type      NotificationType
+  severity  Severity         @default(INFO)
+  title     String           @db.VarChar(200)
+  body      String           @db.VarChar(1000)
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device Device? @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([readAt, createdAt(sort: Desc)])
+  @@index([deviceId, type, createdAt])
+}
+
+/// Record of generated reports (who generated what, for which range).
+model Report {
+  id          String       @id @default(uuid()) @db.Uuid
+  deviceId    String?      @db.Uuid
+  kind        String       @db.VarChar(40)
+  format      ReportFormat
+  rangeFrom   DateTime
+  rangeTo     DateTime
+  rowCount    Int
+  generatedBy String?      @db.Uuid
+  createdAt   DateTime     @default(now())
+
+  device Device? @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, createdAt])
+}
+
+/// Append-only audit trail. Rows are never updated by the application.
+model AuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String?  @db.Uuid
+  actorType      String   @db.VarChar(10) // USER | DEVICE | SYSTEM
+  actorId        String?  @db.Uuid
+  action         String   @db.VarChar(80)
+  targetType     String?  @db.VarChar(40)
+  targetId       String?  @db.VarChar(64)
+  ip             String?  @db.VarChar(64)
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([action, createdAt])
+}
+
+model Setting {
+  organizationId       String   @id @db.Uuid
+  retentionActivityDays Int     @default(90)
+  retentionLocationDays Int     @default(30)
+  retentionScreenshotDays Int   @default(14)
+  retentionNotificationDays Int @default(90)
+  retentionAuditDays    Int     @default(365)
+  offlineAlertMinutes   Int     @default(60)
+  updatedAt             DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+/// Hashes of device tokens whose device was deleted, so the agent still gets
+/// HTTP 410 (and wipes itself) instead of a generic 401.
+model RevokedDeviceToken {
+  tokenHash String   @id
+  deviceId  String   @db.Uuid
+  revokedAt DateTime @default(now())
+}

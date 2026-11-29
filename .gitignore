@@ -1,0 +1,33 @@
+# Dependencies & build output
+node_modules/
+dist/
+build/
+out/
+.next/
+coverage/
+*.tsbuildinfo
+# Secrets & local config
+.env
+.env.*
+!.env.example
+local.properties
+*.keystore
+*.jks
+*.p8
+*.pem
+# Runtime data
+storage/
+*.log
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+# Platform build dirs
+.gradle/
+android/**/build/
+windows/**/bin/
+windows/**/obj/
+ios/**/.build/
+ios/**/DerivedData/
+test-results/
+playwright-report/
