@@ -1,0 +1,57 @@
+{
+  "name": "custos-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Custos — panou de administrare (Next.js)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:mock": "E2E_MOCK=1 playwright test",
+    "mock:backend": "node tests/mock-backend/server.mjs"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.4",
+    "clsx": "^2.1.1",
+    "leaflet": "^1.9.4",
+    "next": "^15.5.29",
+    "qrcode": "^1.5.4",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "react-leaflet": "^5.0.0",
+    "recharts": "^2.15.4",
+    "socket.io-client": "4.8"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
+    "@playwright/test": "1.56",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^22.20.7",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.29",
+    "jsdom": "^26.1.0",
+    "msw": "^2.15.0",
+    "postcss": "^8.5.34",
+    "socket.io": "4.8",
+    "tailwindcss": "^4.3.5",
+    "typescript": "5.8",
+    "vitest": "^3.2.7"
+  }
+}

@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens — neutral slate surfaces, one accent (deep teal). */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --border: #e2e6eb;
+  --border-strong: #cdd3db;
+  --text: #0f172a;
+  --muted: #5b6676;
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --accent-soft: #e6f4f2;
+  --accent-fg: #ffffff;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --warning: #a15c07;
+  --warning-soft: #fdf3e2;
+  --success: #067647;
+  --success-soft: #e7f6ee;
+  --ring: #14b8a6;
+  --chart-1: #0f766e;
+  --chart-2: #64748b;
+  --chart-grid: #e2e6eb;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0b0f14;
+  --surface: #121821;
+  --surface-2: #19212c;
+  --border: #243040;
+  --border-strong: #324155;
+  --text: #e6eaf0;
+  --muted: #95a1b2;
+  --accent: #2bb3a3;
+  --accent-hover: #46c7b8;
+  --accent-soft: #10302d;
+  --accent-fg: #04201d;
+  --danger: #f47066;
+  --danger-soft: #3a1714;
+  --warning: #f0b95a;
+  --warning-soft: #33250c;
+  --success: #4cc38a;
+  --success-soft: #0f2e20;
+  --ring: #2dd4bf;
+  --chart-1: #2bb3a3;
+  --chart-2: #8a97a8;
+  --chart-grid: #243040;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-ring: var(--ring);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Leaflet: keep controls readable in dark mode, map below overlays */
+.leaflet-container {
+  font: inherit;
+  background: var(--surface-2);
+  z-index: 0;
+}
+.dark .leaflet-tile-pane {
+  filter: brightness(0.75) contrast(1.1) saturate(0.8);
+}
+.dark .leaflet-control-attribution {
+  background: rgba(18, 24, 33, 0.85) !important;
+  color: var(--muted);
+}
+.dark .leaflet-control-attribution a {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
